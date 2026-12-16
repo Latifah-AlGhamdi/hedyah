@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: hedyah-api
+    runtime: node
+    rootDir: hedyah-api
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/initiative/allInitiative
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: MOYASAR_PUBLISHABLE_KEY
+        sync: false
+      - key: MOYASAR_SECRET_KEY
+        sync: false
+
+  - type: web
+    name: hedyah-site
+    runtime: static
+    rootDir: hedyah-platform
+    buildCommand: npm install && npm run build
+    staticPublishPath: build
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: REACT_APP_API_URL
+        sync: false

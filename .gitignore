@@ -1,0 +1,14 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated builds
+**/node_modules/
+**/build/
+**/coverage/
+**/.DS_Store
+npm-debug.log*
+
+# Nested repository metadata
+**/.git/
