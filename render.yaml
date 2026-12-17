@@ -2,6 +2,7 @@ services:
   - type: web
     name: hedyah-api
     runtime: node
+    plan: free
     rootDir: hedyah-api
     buildCommand: npm install
     startCommand: npm start
