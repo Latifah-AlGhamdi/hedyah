@@ -48,6 +48,7 @@ function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [authForm, setAuthForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [authMessage, setAuthMessage] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [donationAmount, setDonationAmount] = useState('50');
@@ -169,6 +170,10 @@ function App() {
 
   async function submitAuth(event) {
     event.preventDefault();
+    if (authMode === 'signup' && authForm.password !== confirmPassword) {
+      setAuthMessage('كلمتا المرور غير متطابقتين.');
+      return;
+    }
     setAuthBusy(true);
     setAuthMessage('');
     try {
@@ -195,6 +200,7 @@ function App() {
       setAuthMessage('');
       setAccountOpen(false);
       setAuthForm({ firstName: '', lastName: '', email: '', password: '' });
+      setConfirmPassword('');
     } catch (error) {
       setAuthMessage(typeof error.message === 'string' ? error.message : 'تعذر إكمال الطلب.');
     } finally {
@@ -516,6 +522,7 @@ function App() {
                   {authMode === 'signup' && <div className="name-fields"><label>الاسم الأول<input required minLength="2" value={authForm.firstName} onChange={(event) => setAuthForm({ ...authForm, firstName: event.target.value })} autoComplete="given-name" /></label><label>اسم العائلة<input required minLength="2" value={authForm.lastName} onChange={(event) => setAuthForm({ ...authForm, lastName: event.target.value })} autoComplete="family-name" /></label></div>}
                   <label>البريد الإلكتروني<input type="email" required value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} autoComplete="email" /></label>
                   <label>كلمة المرور<input type="password" required minLength="8" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} /></label>
+                  {authMode === 'signup' && <label>تأكيد كلمة المرور<input type="password" required minLength="8" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" /></label>}
                   {authMessage && <p className="form-message" role="alert">{authMessage}</p>}
                   <button className="auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'جارٍ الإرسال...' : authMode === 'signup' ? 'إنشاء الحساب' : 'دخول'}</button>
                 </form>
