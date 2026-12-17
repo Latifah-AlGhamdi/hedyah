@@ -1,8 +1,0 @@
-{
-  "name": "hedyah-heroku",
-  "private": true,
-  "scripts": {
-    "heroku-postbuild": "npm install --prefix hedyah-api && npm install --prefix hedyah-platform && npm run build --prefix hedyah-platform",
-    "start": "npm start --prefix hedyah-api"
-  }
-}
