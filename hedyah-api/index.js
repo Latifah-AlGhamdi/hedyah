@@ -8,6 +8,8 @@ const initiatives = require("./routes/initiatives")
 const donations = require("./routes/donations")
 const cors = require("cors")
 const connectMongo = require("./config/connectMongo")
+const path = require("path")
+const fs = require("fs")
 
 const app = express()
 app.use(express.json())
@@ -19,6 +21,14 @@ app.use(cors({ origin: allowedOrigins }))
 app.use("/api/auth", users)
 app.use("/api/initiative", initiatives)
 app.use("/api/donation", donations)
+const frontendBuild = path.join(__dirname, "../hedyah-platform/build")
+if (fs.existsSync(frontendBuild)) {
+  app.use(express.static(frontendBuild))
+  app.get(/.*/, (req, res, next) => {
+    if (req.path.startsWith("/api/")) return next()
+    res.sendFile(path.join(frontendBuild, "index.html"))
+  })
+}
 const port = 5000
 
 async function startServer() {
