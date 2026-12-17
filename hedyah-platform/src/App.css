@@ -185,6 +185,11 @@ a { color: inherit; text-decoration: none; }
 .donation-form > label, .auth-form > label, .name-fields label { display: grid; gap: 7px; color: #51645a; font-size: 10px; font-weight: 600; }
 .donation-entry { display: flex; gap: 9px; margin-top: 8px; }
 .donation-entry input, .auth-form input { width: 100%; min-width: 0; height: 42px; padding: 0 12px; color: var(--ink); border: 1px solid #dfe5de; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; }
+.password-input-wrap { position: relative; width: 100%; }
+.password-input-wrap input { padding-inline-end: 42px; }
+.password-toggle { position: absolute; inset-inline-end: 9px; top: 50%; display: grid; width: 26px; height: 26px; place-items: center; padding: 0; color: #61736a; border: 0; border-radius: 4px; background: transparent; transform: translateY(-50%); }
+.password-toggle:hover { color: var(--green); background: #eef3ef; }
+.password-toggle:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .donation-entry button, .auth-submit { display: inline-flex; align-items: center; justify-content: center; min-width: 150px; gap: 8px; padding: 0 13px; color: white; border: 0; border-radius: 6px; background: var(--green); font: inherit; font-size: 10px; font-weight: 600; }
 .donation-entry button:disabled, .auth-submit:disabled { opacity: .65; cursor: wait; }
 .donation-form .modal-note { align-items: flex-start; line-height: 1.8; }
