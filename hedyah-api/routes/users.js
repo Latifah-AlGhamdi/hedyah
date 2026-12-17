@@ -74,16 +74,14 @@ router.post("/signup", async (req, res) => {
 
     const isProduction = process.env.NODE_ENV === "production"
     const hasMailCredentials = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS)
-    if (isProduction && !hasMailCredentials) {
-      return res.status(503).send("Email verification is not configured")
-    }
 
     const user = new User({
       firstName,
       lastName,
       email,
       password: hash,
-      emailVerified: !isProduction,
+      // If email delivery is not configured (e.g. the free Render demo), let the user sign in directly.
+      emailVerified: !isProduction || !hasMailCredentials,
       role: "User",
     })
 
