@@ -67,6 +67,22 @@ function App() {
   const [passwordMessage, setPasswordMessage] = useState('');
 
   useEffect(() => {
+    const verificationMatch = window.location.pathname.match(/^\/verify_email\/([^/]+)\/?$/);
+    if (!verificationMatch) return;
+
+    const verificationToken = decodeURIComponent(verificationMatch[1]);
+    setAuthMode('login');
+    setAccountOpen(true);
+    window.history.replaceState({}, '', '/');
+    fetch(`${API_BASE_URL}/api/auth/verify_email/${encodeURIComponent(verificationToken)}`)
+      .then((response) => {
+        if (!response.ok) throw new Error('verification failed');
+        setAuthMessage('تم تأكيد بريدك الإلكتروني. يمكنك الآن تسجيل الدخول.');
+      })
+      .catch(() => setAuthMessage('تعذر تأكيد البريد. قد يكون رابط التفعيل غير صالح أو منتهي الصلاحية.'));
+  }, []);
+
+  useEffect(() => {
     if (!accountOpen || currentUser?.role !== 'Admin') return;
     fetch(`${API_BASE_URL}/api/initiative/allInitiative`)
       .then((response) => response.json())

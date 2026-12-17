@@ -2,7 +2,6 @@ const express = require("express")
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const router = express.Router()
-const nodemailer = require("nodemailer");
 const checkAdmin = require("../middleware/checkAdmin")
 const checkId = require("../middleware/checkId")
 const checkUser = require("../middleware/checkUser")
@@ -73,32 +72,43 @@ router.post("/signup", async (req, res) => {
     const hash = await bcrypt.hash(password, salt)
 
     const isProduction = process.env.NODE_ENV === "production"
-    const hasMailCredentials = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS)
+    const hasMailCredentials = Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_USER)
+    if (isProduction && !hasMailCredentials) {
+      return res.status(503).send("Email verification is not configured. Set BREVO_API_KEY and EMAIL_USER on the API service.")
+    }
 
     const user = new User({
       firstName,
       lastName,
       email,
       password: hash,
-      // If email delivery is not configured (e.g. the free Render demo), let the user sign in directly.
-      emailVerified: !isProduction || !hasMailCredentials,
+      emailVerified: !isProduction,
       role: "User",
     })
 
     if (isProduction && hasMailCredentials) {
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        port: 587,
-        secure: false,
-        auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-      });
       const verificationToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY, { expiresIn: "15d" });
-      await transporter.sendMail({
-        from: `"Hedyah platform" <${process.env.EMAIL_USER}>`,
-        to: email,
-        subject: "تأكيد البريد الإلكتروني - منصة هداية",
-        html: `لإكمال التسجيل، افتح الرابط التالي: <a href='${process.env.FRONTEND_URL || "http://localhost:3000"}/verify_email/${verificationToken}'>تأكيد البريد الإلكتروني</a>`,
+      const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
+      const verificationUrl = `${frontendUrl}/verify_email/${verificationToken}`;
+      const emailResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": process.env.BREVO_API_KEY,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: "منصة هداية", email: process.env.EMAIL_USER },
+          to: [{ email }],
+          subject: "تأكيد البريد الإلكتروني - منصة هداية",
+          htmlContent: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9"><h2>مرحبًا بك في هداية</h2><p>لإكمال إنشاء حسابك في منصة هداية، اضغطي على الزر أدناه لتأكيد بريدك الإلكتروني.</p><p><a href="${verificationUrl}" style="display:inline-block;background:#176b50;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none">تأكيد البريد الإلكتروني</a></p><p>إذا لم تطلبي إنشاء الحساب، تجاهلي هذه الرسالة.</p></div>`,
+        }),
       });
+      if (!emailResponse.ok) {
+        const emailError = await emailResponse.json().catch(() => ({}));
+        console.error("Brevo rejected the verification email:", emailError.message || emailResponse.status);
+        return res.status(502).send("تعذر إرسال رسالة التحقق. تحققي من مفتاح Brevo وعنوان المرسل في Render.");
+      }
     }
 
     await user.save()
