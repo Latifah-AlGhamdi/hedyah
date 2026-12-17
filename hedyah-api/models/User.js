@@ -55,15 +55,6 @@ const profileEditJoi = Joi.object({
   lastName: Joi.string().min(2).max(100).allow(""),
 })
 
-const forgotPasswordJoi = Joi.object({
-  email: Joi.string().email().required(),
-})
-
-const resetPasswordJoi = Joi.object({
-  password: Joi.string().min(8).max(120).required(),
-})
-
-
 const User = mongoose.model("User", userSchema)
 
 module.exports.User = User
@@ -71,5 +62,3 @@ module.exports.signupJoi = signupJoi
 module.exports.loginJoi = loginJoi
 module.exports.profileJoi = profileJoi
 module.exports.profileEditJoi = profileEditJoi
-module.exports.forgotPasswordJoi = forgotPasswordJoi
-module.exports.resetPasswordJoi = resetPasswordJoi

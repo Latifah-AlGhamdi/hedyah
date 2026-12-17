@@ -47,19 +47,9 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
-  const [resetToken, setResetToken] = useState('');
   const [authForm, setAuthForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [authMessage, setAuthMessage] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
-
-  useEffect(() => {
-    const resetMatch = window.location.pathname.match(/^\/reset-password\/([^/]+)\/?$/);
-    if (resetMatch) {
-      setResetToken(decodeURIComponent(resetMatch[1]));
-      setAuthMode('reset');
-      setAccountOpen(true);
-    }
-  }, []);
   const [donationAmount, setDonationAmount] = useState('50');
   const [donationMessage, setDonationMessage] = useState('');
   const [donationBusy, setDonationBusy] = useState(false);
@@ -207,41 +197,6 @@ function App() {
       setAuthForm({ firstName: '', lastName: '', email: '', password: '' });
     } catch (error) {
       setAuthMessage(typeof error.message === 'string' ? error.message : 'تعذر إكمال الطلب.');
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function submitPasswordRecovery(event) {
-    event.preventDefault();
-    setAuthBusy(true);
-    setAuthMessage('');
-    try {
-      const isReset = authMode === 'reset';
-      const endpoint = isReset
-        ? `/api/auth/reset-password/${encodeURIComponent(resetToken)}`
-        : '/api/auth/forgot-password';
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(isReset ? { password: authForm.password } : { email: authForm.email }),
-      });
-      const responseText = await response.text();
-      let data = {};
-      try { data = responseText ? JSON.parse(responseText) : {}; }
-      catch { data = { message: responseText }; }
-      if (!response.ok) throw new Error(data.message || 'تعذر تنفيذ الطلب. تحقق من البيانات وحاول مجددًا.');
-      setAuthMessage(isReset
-        ? 'تم تغيير كلمة المرور. يمكنك الآن تسجيل الدخول.'
-        : 'إذا كان البريد مسجلًا، سيصلك رابط استعادة كلمة المرور.');
-      if (isReset) {
-        setAuthMode('login');
-        setResetToken('');
-        setAuthForm({ firstName: '', lastName: '', email: '', password: '' });
-        window.history.replaceState({}, '', '/');
-      }
-    } catch (error) {
-      setAuthMessage(typeof error.message === 'string' ? error.message : 'تعذر تنفيذ الطلب.');
     } finally {
       setAuthBusy(false);
     }
@@ -555,18 +510,16 @@ function App() {
               <>
                 <span className="modal-icon"><LogIn size={23} /></span>
                 <div className="eyebrow eyebrow-muted">حساب هداية</div>
-                <h2 id="account-title">{authMode === 'signup' ? 'إنشاء حساب جديد' : authMode === 'admin' ? 'دخول المشرف' : authMode === 'forgot' ? 'استعادة كلمة المرور' : authMode === 'reset' ? 'تعيين كلمة مرور جديدة' : 'تسجيل الدخول'}</h2>
-                <p>{authMode === 'admin' ? 'الدخول مخصص لحسابات المشرفين المعتمدة.' : authMode === 'forgot' ? 'أدخل بريدك الإلكتروني وسنرسل لك رابط الاستعادة.' : authMode === 'reset' ? 'اختر كلمة مرور جديدة لحسابك.' : 'سجّل دخولك لمتابعة طلبات المساهمة وسجلّك.'}</p>
-                <form className="auth-form" onSubmit={authMode === 'forgot' || authMode === 'reset' ? submitPasswordRecovery : submitAuth}>
+                <h2 id="account-title">{authMode === 'signup' ? 'إنشاء حساب جديد' : authMode === 'admin' ? 'دخول المشرف' : 'تسجيل الدخول'}</h2>
+                <p>{authMode === 'admin' ? 'الدخول مخصص لحسابات المشرفين المعتمدة.' : 'سجّل دخولك لمتابعة طلبات المساهمة وسجلّك.'}</p>
+                <form className="auth-form" onSubmit={submitAuth}>
                   {authMode === 'signup' && <div className="name-fields"><label>الاسم الأول<input required minLength="2" value={authForm.firstName} onChange={(event) => setAuthForm({ ...authForm, firstName: event.target.value })} autoComplete="given-name" /></label><label>اسم العائلة<input required minLength="2" value={authForm.lastName} onChange={(event) => setAuthForm({ ...authForm, lastName: event.target.value })} autoComplete="family-name" /></label></div>}
-                  {authMode !== 'reset' && <label>البريد الإلكتروني<input type="email" required value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} autoComplete="email" /></label>}
-                  {authMode !== 'forgot' && <label>كلمة المرور<input type="password" required minLength="8" maxLength="120" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} autoComplete={authMode === 'login' || authMode === 'admin' ? 'current-password' : 'new-password'} /></label>}
+                  <label>البريد الإلكتروني<input type="email" required value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} autoComplete="email" /></label>
+                  <label>كلمة المرور<input type="password" required minLength="8" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} /></label>
                   {authMessage && <p className="form-message" role="alert">{authMessage}</p>}
-                  <button className="auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'جارٍ الإرسال...' : authMode === 'signup' ? 'إنشاء الحساب' : authMode === 'forgot' ? 'إرسال رابط الاستعادة' : authMode === 'reset' ? 'حفظ كلمة المرور' : 'دخول'}</button>
+                  <button className="auth-submit" type="submit" disabled={authBusy}>{authBusy ? 'جارٍ الإرسال...' : authMode === 'signup' ? 'إنشاء الحساب' : 'دخول'}</button>
                 </form>
-                {authMode === 'login' && <button className="auth-switch" type="button" onClick={() => { setAuthMode('forgot'); setAuthMessage(''); }}>نسيت كلمة المرور؟</button>}
-                {authMode !== 'forgot' && authMode !== 'reset' && <button className="auth-switch" type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : authMode === 'admin' ? 'login' : 'signup'); setAuthMessage(''); }}>{authMode === 'signup' ? 'لديك حساب؟ سجّل الدخول' : authMode === 'admin' ? 'العودة لدخول المستخدمين' : 'مستخدم جديد؟ أنشئ حسابًا'}</button>}
-                {(authMode === 'forgot' || authMode === 'reset') && <button className="auth-switch" type="button" onClick={() => { setAuthMode('login'); setAuthMessage(''); window.history.replaceState({}, '', '/'); }}>العودة لتسجيل الدخول</button>}
+                <button className="auth-switch" type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : authMode === 'admin' ? 'login' : 'signup'); setAuthMessage(''); }}>{authMode === 'signup' ? 'لديك حساب؟ سجّل الدخول' : authMode === 'admin' ? 'العودة لدخول المستخدمين' : 'مستخدم جديد؟ أنشئ حسابًا'}</button>
                 {authMode === 'login' && <button className="auth-switch admin-login-link" type="button" onClick={() => { setAuthMode('admin'); setAuthMessage(''); }}>دخول المشرفين</button>}
               </>
             )}
