@@ -72,9 +72,9 @@ router.post("/signup", async (req, res) => {
     const hash = await bcrypt.hash(password, salt)
 
     const isProduction = process.env.NODE_ENV === "production"
-    const hasMailCredentials = Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_USER)
-    if (isProduction && !hasMailCredentials) {
-      return res.status(503).send("Email verification is not configured. Set BREVO_API_KEY and EMAIL_USER on the API service.")
+    const hasMailBridge = Boolean(process.env.GOOGLE_MAIL_BRIDGE_URL && process.env.GOOGLE_MAIL_BRIDGE_SECRET)
+    if (isProduction && !hasMailBridge) {
+      return res.status(503).send("Email verification is not configured. Set GOOGLE_MAIL_BRIDGE_URL and GOOGLE_MAIL_BRIDGE_SECRET on the API service.")
     }
 
     const user = new User({
@@ -86,28 +86,26 @@ router.post("/signup", async (req, res) => {
       role: "User",
     })
 
-    if (isProduction && hasMailCredentials) {
+    if (isProduction && hasMailBridge) {
       const verificationToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY, { expiresIn: "15d" });
       const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
       const verificationUrl = `${frontendUrl}/verify_email/${verificationToken}`;
-      const emailResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
+      const emailResponse = await fetch(process.env.GOOGLE_MAIL_BRIDGE_URL, {
         method: "POST",
         headers: {
-          "api-key": process.env.BREVO_API_KEY,
           "Content-Type": "application/json",
           Accept: "application/json",
         },
         body: JSON.stringify({
-          sender: { name: "منصة هداية", email: process.env.EMAIL_USER },
-          to: [{ email }],
-          subject: "تأكيد البريد الإلكتروني - منصة هداية",
-          htmlContent: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9"><h2>مرحبًا بك في هداية</h2><p>لإكمال إنشاء حسابك في منصة هداية، اضغطي على الزر أدناه لتأكيد بريدك الإلكتروني.</p><p><a href="${verificationUrl}" style="display:inline-block;background:#176b50;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none">تأكيد البريد الإلكتروني</a></p><p>إذا لم تطلبي إنشاء الحساب، تجاهلي هذه الرسالة.</p></div>`,
+          secret: process.env.GOOGLE_MAIL_BRIDGE_SECRET,
+          to: email,
+          verificationUrl,
         }),
       });
-      if (!emailResponse.ok) {
-        const emailError = await emailResponse.json().catch(() => ({}));
-        console.error("Brevo rejected the verification email:", emailError.message || emailResponse.status);
-        return res.status(502).send("تعذر إرسال رسالة التحقق. تحققي من مفتاح Brevo وعنوان المرسل في Render.");
+      const emailResult = await emailResponse.json().catch(() => ({}));
+      if (!emailResponse.ok || !emailResult.ok) {
+        console.error("Google Mail bridge rejected the verification email:", emailResult.error || emailResponse.status);
+        return res.status(502).send("تعذر إرسال رسالة التحقق. تحققي من إعداد بريد Google في Render.");
       }
     }
 

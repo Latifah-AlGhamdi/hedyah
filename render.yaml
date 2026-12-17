@@ -18,9 +18,9 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      - key: BREVO_API_KEY
+      - key: GOOGLE_MAIL_BRIDGE_URL
         sync: false
-      - key: EMAIL_USER
+      - key: GOOGLE_MAIL_BRIDGE_SECRET
         sync: false
       - key: MOYASAR_PUBLISHABLE_KEY
         sync: false
